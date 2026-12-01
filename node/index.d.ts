@@ -30,7 +30,7 @@ export type RemoveBgShadowType =
   | "reflection"
   | "none";
 
-export declare const SDK_VERSION: "1.3.2";
+export declare const SDK_VERSION: "1.3.3";
 export declare const USER_AGENT: string;
 export declare const MAX_COMBINED_UPLOAD_BYTES: number;
 export declare const VALID_SIZES: readonly RemoveBgSize[];
@@ -120,6 +120,17 @@ export declare function removeBackgroundFromImageFile(
 export declare function removeBackgroundFromImageUrl(
   opts: RemoveBackgroundOptions & {
     url: string;
+    apiKey?: string;
+    baseUrl?: string;
+    outputFile?: string;
+    fetch?: typeof fetch;
+    lookup?: unknown;
+  },
+): Promise<RemoveBackgroundResult & { base64img: string }>;
+
+export declare function removeBackgroundFromImageBase64(
+  opts: RemoveBackgroundOptions & {
+    base64img: string;
     apiKey?: string;
     baseUrl?: string;
     outputFile?: string;

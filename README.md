@@ -1,4 +1,4 @@
-# remove.ac Official SDKs, CLI, GitHub Action & MCP Server (`v1.3.2`)
+# remove.ac Official SDKs, CLI, GitHub Action & MCP Server (`v1.3.3`)
 
 [![szp2005/remove-ac-sdk MCP server](https://glama.ai/mcp/servers/szp2005/remove-ac-sdk/badges/score.svg)](https://glama.ai/mcp/servers/szp2005/remove-ac-sdk)
 
@@ -20,7 +20,7 @@ Zero-dependency official developer SDKs, hot-folder CLI, GitHub Action, and Mode
 - **Up to 25 MB / 50 MP Zero-Disk Direct GPU Streaming:** Single-call `POST https://remove.ac/v1.0/removebg` uploads up to 25 MB / 50 MP (`size=25mp`, `size=50mp`, `size=full`, `size=auto`) — including custom local background images (`bgImageFile` / `bg_image_file`) — stream transparently at the edge via 180-second single-use HMAC tickets (`POST /v1.0/removebg/ticket`) directly to ephemeral GPU RAM without disk or database blob persistence.
 - **Atomic Credit Holds (`Idempotency-Key`):** Upstream timeouts or errors automatically release held credits with zero charge. Every verified account starts with **10 full-resolution welcome credits (valid 30 days)**; pay-as-you-go credit packs never expire.
 - **Zero External Runtime Dependencies:** The Node.js 18+ SDK, CLI, GitHub Action, MCP stdio server, and Python 3.8+ SDK run purely on standard library primitives (`fetch`/`crypto` in Node, `urllib` in Python).
-- **Sub-2s Warm Cloud GPU Latency (Measured 2026-11-19 on Real AIM-500 Photos):** Full high-resolution matting and edge refinement finishes in **`0.88–1.04 s` on GPU (`1.58 s` end-to-end)** at 2.2 MP (`1696×1312`) and **`1.49–2.01 s` on GPU (`2.26 s` end-to-end)** at 4K (`3840×2160`); cold scale-from-zero 4K finishes in **`8.41 s` end-to-end**.
+- **Warm Cloud GPU Latency & Cold-Start Timeout Guidance:** Warm Cloud GPU cutouts complete in ~1–4 s end-to-end (`0.88–1.04 s` GPU / `1.58 s` E2E at 2.2 MP and `1.49–2.01 s` GPU / `2.26 s` E2E at 4K on AIM-500). Because scale-to-zero Cloud GPU instances can take **30–55 s** on a cold start after an idle window, set client HTTP timeouts to **`>= 90 s`** when migrating scripts from `remove.bg` (the Python SDK defaults to `90 s`; Node 18+ `fetch` defaults to `300 s`).
 - **Free Interactive Cloud GPU Previews (`~612px`, `0` Credits):** In the web studio ([remove.ac/upload](https://remove.ac/upload)), inspect `~612px` (`~0.25 MP`) Cloud GPU cutouts for `0` credits (`5/day` on free accounts, `30/day` with paid credits; images already within preview dimensions deliver full original resolution free) before spending `1` credit to unlock full-resolution Max HD (up to `50 MP / 25 MB`, keeping background/shadow/crop edits).
 - **Dec 1 Migration Grant (`30%-50%` Off Through Dec 31, 2026) & `14`-Day Self-Serve Refund:** Self-serve checkout auto-applies `30%` off Starter (`10-75` PAYG, `40` mo/yr), `40%` off Growth (`200-500`), and `50%` off High-Volume (`1,200-5,000` PAYG/mo + `1,200` yr) on first `3` monthly cycles, first annual year up to `1,200`, or non-expiring PAYG packs (up to `3` orders/account, max `1` on `2,800`/`5,000`; Enterprise `2,800`/`5,000` annual concierge-verified via `support@remove.ac`). Initial (non-renewal) orders include a `14`-day self-serve refund (`100%` if `0` credits used; otherwise 1-click proportional refund of remaining unused credits, `$0` fee, `$0.50` min payout, up to `2` self-serve refunds/account; further requests via `support@remove.ac`).
 - **Bug & Workflow Idea Credit Rewards:** Report bugs, cutout edge cases, or workflow ideas on the [remove.ac](https://remove.ac) homepage (up to `3` submissions per 24h) to earn `5-20` non-expiring Cloud GPU credits automatically once verified and accepted.
@@ -56,7 +56,7 @@ Credit cost depends only on the `size` tier:
 | Combined foreground + local background file in one request | 29.5 MiB (30,932,992 bytes) of raw image bytes | SDKs, CLI, MCP and Action (before upload). This leaves 512 KiB of headroom for multipart framing |
 | Whole HTTP request body | 32 MiB (33,554,432 bytes) | remove.ac edge. Larger requests get `413 payload_too_large` and `X-Credits-Charged: 0` |
 
-The client-side 29.5 MiB check always trips before the 32 MiB edge cap. In `v1.3.2`, client error messages call this the "30 MB multipart envelope"; the byte values in the table above are the exact limits.
+The client-side 29.5 MiB check always trips before the 32 MiB edge cap. Client error messages call this the "30 MB multipart envelope"; the byte values in the table above are the exact limits.
 
 ---
 
@@ -84,7 +84,9 @@ npm install remove-ac@npm:@szp2005/remove-ac --@szp2005:registry=https://npm.pkg
 npm install github:szp2005/remove-ac-sdk
 ```
 
-### Usage
+### Usage (ESM & CommonJS)
+
+Both native ESM (`import`) and CommonJS (`require("remove-ac")`) are supported out of the box on Node.js 18/20/22+, including drop-in helpers `removeBackgroundFromImageFile`, `removeBackgroundFromImageUrl`, and `removeBackgroundFromImageBase64`:
 
 ```ts
 import fs from "node:fs";
@@ -104,6 +106,30 @@ const result = await client.removeBackground("./studio-shot-18mb.png", {
 
 fs.writeFileSync("./studio-shot-cutout.png", result.buffer);
 console.log(`Saved ${result.width}x${result.height} (${result.creditsCharged} credit)`);
+```
+
+```js
+// CommonJS drop-in migration from npm "remove.bg"
+const {
+  removeBackgroundFromImageFile,
+  removeBackgroundFromImageUrl,
+  removeBackgroundFromImageBase64,
+} = require("remove-ac");
+
+async function main() {
+  const result = await removeBackgroundFromImageFile({
+    path: "./product.jpg",
+    apiKey: process.env.REMOVE_AC_API_KEY,
+    size: "regular",
+    outputFile: "./product-nobg.png",
+  });
+  console.log(`Saved ${result.width}x${result.height} (${result.creditsCharged} credit)`);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
 ```
 
 ---
@@ -126,7 +152,10 @@ npx -y -p remove-ac remove-ac ./incoming --output-dir ./cutouts --watch --format
 
 ### Install via PyPI or GitHub
 
+> **Migrating from legacy PyPI `removebg` (`brilam/remove-bg`)?** Uninstall `removebg` **first**! Python always imports an existing `site-packages/removebg/` package directory ahead of `remove-ac`'s `removebg.py` shim — leaving the old package installed will silently keep sending your new `rac_live_` key to the shut-down `api.remove.bg` endpoint.
+
 ```bash
+pip uninstall -y removebg
 pip install remove-ac
 # or directly from GitHub:
 pip install git+https://github.com/szp2005/remove-ac-sdk.git
@@ -149,12 +178,15 @@ with open("product-nobg.png", "wb") as fh:
 
 ### 1:1 `removebg` Drop-In Replacement Shim
 
-Existing scripts written for `from removebg import RemoveBg` work without rewriting call sites:
+Existing scripts written for `from removebg import RemoveBg` work without rewriting call sites (make sure `pip uninstall -y removebg` was run first). By default, `remove_background_from_img_file("car.jpg")` writes `car.jpg_no_bg.png` and accepts `bg_color` as the 3rd positional argument (matching legacy `brilam/remove-bg`), or pass `new_file_name="..."` as a keyword argument (pass `new_file_name=""` to return `bytes` without writing to disk):
 
 ```python
 from removebg import RemoveBg
 
 rmbg = RemoveBg("rac_live_your_key_here")
+# Writes car.jpg_no_bg.png by default (batch-safe, matches legacy brilam/remove-bg)
+rmbg.remove_background_from_img_file("car.jpg", size="full")
+# Or write to a custom path:
 rmbg.remove_background_from_img_file("car.jpg", size="full", new_file_name="car-cutout.png")
 ```
 
@@ -177,7 +209,7 @@ For Cline and other AI coding agents, see [`./llms-install.md`](./llms-install.m
   "mcpServers": {
     "remove-ac": {
       "command": "npx",
-      "args": ["-y", "-p", "remove-ac", "remove-ac-mcp"],
+      "args": ["-y", "remove-ac", "--mcp"],
       "env": {
         "REMOVE_AC_API_KEY": "rac_live_your_key_here"
       }
@@ -185,6 +217,8 @@ For Cline and other AI coding agents, see [`./llms-install.md`](./llms-install.m
   }
 }
 ```
+
+*(You can also invoke the dedicated binary directly with `"args": ["-y", "-p", "remove-ac", "remove-ac-mcp"]`.)*
 
 ---
 

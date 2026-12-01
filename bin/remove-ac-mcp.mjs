@@ -37,7 +37,7 @@ export {
 };
 
 export const SERVER_NAME = "remove-ac-mcp";
-export const SERVER_VERSION = "1.3.2";
+export const SERVER_VERSION = "1.3.3";
 export const MAX_MCP_MESSAGE_BYTES = 8 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 const MAX_BG_IMAGE_BYTES = MAX_IMAGE_BYTES;
@@ -1114,12 +1114,7 @@ export function startStdioServer(
   };
 }
 
-const isDirectEntry =
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
-
-if (isDirectEntry) {
-  const args = process.argv.slice(2);
+export function runMcpCli(args = process.argv.slice(2)) {
   if (args.includes("--help") || args.includes("-h")) {
     printHelp();
     process.exit(0);
@@ -1128,5 +1123,19 @@ if (isDirectEntry) {
     process.stdout.write(`${SERVER_VERSION}\n`);
     process.exit(0);
   }
-  startStdioServer();
+  return startStdioServer();
+}
+
+function isDirectEntryModule(metaUrl) {
+  if (!process.argv[1]) return false;
+  const selfPath = fileURLToPath(metaUrl);
+  try {
+    return fs.realpathSync(process.argv[1]) === fs.realpathSync(selfPath);
+  } catch {
+    return path.resolve(process.argv[1]) === path.resolve(selfPath);
+  }
+}
+
+if (isDirectEntryModule(import.meta.url)) {
+  runMcpCli();
 }

@@ -17,7 +17,7 @@ import urllib.request
 import uuid
 from typing import Any, Callable, Dict, List, Literal, Optional, Sequence, Tuple, Union
 
-__version__ = "1.3.2"
+__version__ = "1.3.3"
 SDK_VERSION = __version__
 USER_AGENT = f"remove-ac-python-sdk/{SDK_VERSION}"
 
@@ -1064,7 +1064,7 @@ class RemoveAcClient:
                     }
                 ),
                 json.dumps(payload).encode("utf-8"),
-                30,
+                timeout,
             )
             if t_status < 200 or t_status >= 300:
                 raise RemoveAcError(t_status, t_body.decode("utf-8", errors="replace"))
@@ -1373,11 +1373,11 @@ class RemoveBg:
         self,
         img_file_path: Union[str, os.PathLike],
         size: str = "regular",
-        new_file_name: str = "no-bg.png",
         bg_color: Optional[str] = None,
         bg_image_file: Optional[Union[str, bytes, bytearray, os.PathLike]] = None,
         bg_image_url: Optional[str] = None,
         bg_image_file_b64: Optional[str] = None,
+        new_file_name: Optional[Union[str, os.PathLike]] = None,
         **kwargs: Any,
     ) -> bytes:
         try:
@@ -1393,9 +1393,16 @@ class RemoveBg:
         except RemoveAcError as exc:
             self._log_error(exc)
             raise
-        if new_file_name:
-            with open(new_file_name, "wb") as fh:
-                fh.write(out)
+        if new_file_name is None:
+            output_path: Union[str, os.PathLike] = (
+                f"{os.fsdecode(os.fspath(img_file_path))}_no_bg.png"
+            )
+        elif new_file_name:
+            output_path = new_file_name
+        else:
+            return out
+        with open(output_path, "wb") as fh:
+            fh.write(out)
         return out
 
     def remove_background_from_img_url(

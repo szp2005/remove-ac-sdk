@@ -12,6 +12,8 @@ import {
   parseImageDimensions,
   RemoveAcClient,
   RemoveAcError,
+  removeBackgroundFromImageBase64,
+  removeBackgroundFromImageFile,
   removeBackgroundFromImageUrl,
   SDK_VERSION,
   USER_AGENT,
@@ -338,10 +340,10 @@ test("MF-1 & MF-2: Node SDK and CLI block 3xx redirects without leaking X-Api-Ke
 });
 
 test("v1.3.0 MF-01, MF-05 & MF-06: User-Agent, enum guards, 25mp/50mp preflight, CLI --flag=value/--concurrency/--version, and ticket hold release", async () => {
-  assert.equal(SDK_VERSION, "1.3.2");
-  assert.equal(USER_AGENT, "remove-ac-node-sdk/1.3.2");
-  assert.equal(CLI_VERSION, "1.3.2");
-  assert.equal(CLI_USER_AGENT, "remove-ac-cli/1.3.2");
+  assert.equal(SDK_VERSION, "1.3.3");
+  assert.equal(USER_AGENT, "remove-ac-node-sdk/1.3.3");
+  assert.equal(CLI_VERSION, "1.3.3");
+  assert.equal(CLI_USER_AGENT, "remove-ac-cli/1.3.3");
   assert.ok(
     VALID_SIZES.includes("25mp") &&
       VALID_SIZES.includes("50mp") &&
@@ -352,7 +354,7 @@ test("v1.3.0 MF-01, MF-05 & MF-06: User-Agent, enum guards, 25mp/50mp preflight,
   // CLI --version / -v
   const verRun = spawnSync(process.execPath, [cliBinPath, "--version"], { encoding: "utf8" });
   assert.equal(verRun.status, 0);
-  assert.equal(verRun.stdout.trim(), "1.3.2");
+  assert.equal(verRun.stdout.trim(), "1.3.3");
 
   // Exact README Section 3 invocations parse cleanly
   const readmeBatch = parseCliArgs([
@@ -452,8 +454,8 @@ test("v1.3.0 MF-01, MF-05 & MF-06: User-Agent, enum guards, 25mp/50mp preflight,
       fetchImpl: mockHandler(cliTrace),
     });
 
-    for (const item of sdkTrace) assert.equal(item.ua, "remove-ac-node-sdk/1.3.2");
-    for (const item of cliTrace) assert.equal(item.ua, "remove-ac-cli/1.3.2");
+    for (const item of sdkTrace) assert.equal(item.ua, "remove-ac-node-sdk/1.3.3");
+    for (const item of cliTrace) assert.equal(item.ua, "remove-ac-cli/1.3.3");
     return { sdkUrls: sdkTrace.map((x) => x.url), cliUrls: cliTrace.map((x) => x.url) };
   };
 
@@ -687,7 +689,7 @@ test("v1.3.0 bgImageFile, bgImageFileB64, combined >4 MB ticket routing, mutual 
     assert.equal(imp1.status, "received");
     assert.equal(improveCalls[0].url, "https://remove.ac/v1.0/improve");
     assert.equal(improveCalls[0].headers["X-Api-Key"], "rac_live_improve");
-    assert.equal(improveCalls[0].headers["User-Agent"], "remove-ac-node-sdk/1.3.2");
+    assert.equal(improveCalls[0].headers["User-Agent"], "remove-ac-node-sdk/1.3.3");
     assert.equal(improveCalls[0].body.get("tag"), "hair-edge");
     assert.equal(improveCalls[0].body.get("description"), "Fine flyaway strands against studio backdrop");
     assert.equal(improveCalls[0].body.get("image_file").name, "backdrop.png");
@@ -1536,7 +1538,7 @@ test("ENG-02 (v1.3.2): size='maximum', exact 29.5 MiB combined multipart headroo
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   assert.equal(fs.existsSync(path.join(repoRoot, "smithery.yaml")), false);
   const pkgJson = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
-  assert.equal(pkgJson.version, "1.3.2");
+  assert.equal(pkgJson.version, "1.3.3");
   assert.equal(pkgJson.files.includes("smithery.yaml"), false);
   assert.equal(pkgJson.dependencies, undefined);
 
@@ -1586,4 +1588,145 @@ test("ENG-02 (v1.3.2): size='maximum', exact 29.5 MiB combined multipart headroo
     (err) => err instanceof RemoveAcError && err.statusCode === 413 && /29\.5 MB/.test(err.message),
   );
   assert.equal(overHits, 0);
+});
+
+test("Batch A (v1.3.3): CommonJS require('remove-ac') dual export, removeBackgroundFromImageBase64, and CLI symlink/--mcp dispatch", async () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const pkgJson = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
+  assert.equal(pkgJson.exports["."].require.default, "./node/index.cjs");
+  assert.equal(pkgJson.exports["."].require.types, "./node/index.d.cts");
+  assert.equal(pkgJson.exports["."].import.default, "./node/index.mjs");
+  assert.equal(pkgJson.exports["."].import.types, "./node/index.d.ts");
+  assert.equal(fs.existsSync(path.join(repoRoot, "node/index.d.cts")), true);
+
+  // 1. Real CommonJS package resolution via node_modules/remove-ac symlink (no ERR_PACKAGE_PATH_NOT_EXPORTED)
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "remove-ac-cjs-v133-"));
+  try {
+    const nmDir = path.join(tmpDir, "node_modules");
+    fs.mkdirSync(nmDir, { recursive: true });
+    fs.symlinkSync(repoRoot, path.join(nmDir, "remove-ac"));
+
+    const cjsProbe = spawnSync(
+      process.execPath,
+      [
+        "-e",
+        `
+        const mod = require("remove-ac");
+        const {
+          SDK_VERSION,
+          RemoveAcClient,
+          RemoveAcError,
+          removeBackgroundFromImageFile,
+          removeBackgroundFromImageUrl,
+          removeBackgroundFromImageBase64,
+        } = mod;
+        if (SDK_VERSION !== "1.3.3") throw new Error("bad version " + SDK_VERSION);
+        if (typeof RemoveAcClient !== "function") throw new Error("missing RemoveAcClient");
+        if (typeof removeBackgroundFromImageFile !== "function") throw new Error("missing File helper");
+        if (typeof removeBackgroundFromImageUrl !== "function") throw new Error("missing Url helper");
+        if (typeof removeBackgroundFromImageBase64 !== "function") throw new Error("missing Base64 helper");
+        if (mod.default !== RemoveAcClient) throw new Error("default export mismatch");
+        // Verify TypeScript/Babel esModuleInterop (__importDefault) resolves default to RemoveAcClient constructor
+        if (mod.__esModule !== true) throw new Error("missing __esModule interop marker");
+        if (Object.keys(mod).includes("__esModule")) throw new Error("__esModule must be non-enumerable");
+        const __importDefault = (m) => (m && m.__esModule ? m : { default: m });
+        const DefaultClient = __importDefault(mod).default;
+        if (DefaultClient !== RemoveAcClient) throw new Error("__importDefault(mod).default mismatch");
+        const inst = new DefaultClient({ apiKey: "rac_live_cjs_interop" });
+        if (!(inst instanceof RemoveAcClient)) throw new Error("DefaultClient instance mismatch");
+        console.log("CJS_OK:" + SDK_VERSION);
+        `,
+      ],
+      { cwd: tmpDir, encoding: "utf8" },
+    );
+    assert.equal(cjsProbe.status, 0, cjsProbe.stderr);
+    assert.equal(cjsProbe.stdout.trim(), "CJS_OK:1.3.3");
+
+    // 2. Shared class identity between CJS require() and ESM import() (no dual-package hazard)
+    const { createRequire } = await import("node:module");
+    const req = createRequire(path.join(tmpDir, "index.cjs"));
+    const cjsMod = req("remove-ac");
+    assert.equal(cjsMod.RemoveAcError, RemoveAcError);
+    assert.equal(cjsMod.RemoveAcClient, RemoveAcClient);
+    assert.equal(cjsMod.removeBackgroundFromImageFile, removeBackgroundFromImageFile);
+    assert.equal(cjsMod.removeBackgroundFromImageBase64, removeBackgroundFromImageBase64);
+
+    // 3. removeBackgroundFromImageBase64 handles raw base64, data URI, outputFile, and invalid input
+    const samplePng = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "base64",
+    );
+    const b64OutPath = path.join(tmpDir, "b64-cutout.png");
+    let seenBytes = null;
+    const b64Res = await removeBackgroundFromImageBase64({
+      base64img: `data:image/png;base64,${samplePng.toString("base64")}`,
+      apiKey: "rac_live_b64_test",
+      size: "regular",
+      outputFile: b64OutPath,
+      fetch: async (_url, init) => {
+        const uploaded = init.body.get("image_file");
+        seenBytes = Buffer.from(await uploaded.arrayBuffer());
+        assert.equal(init.body.get("size"), "regular");
+        return new Response(Buffer.from("CUTOUT_PNG_BYTES"), {
+          status: 200,
+          headers: { "Content-Type": "image/png", "X-Width": "1", "X-Height": "1", "X-Credits-Charged": "0.25" },
+        });
+      },
+    });
+    assert.deepEqual(seenBytes, samplePng);
+    assert.equal(b64Res.buffer.toString("utf8"), "CUTOUT_PNG_BYTES");
+    assert.equal(b64Res.base64img, Buffer.from("CUTOUT_PNG_BYTES").toString("base64"));
+    assert.equal(fs.readFileSync(b64OutPath, "utf8"), "CUTOUT_PNG_BYTES");
+
+    await assert.rejects(
+      () => removeBackgroundFromImageBase64({ base64img: "!!!not-valid-base64!!!", apiKey: "rac_live_b64_test" }),
+      (err) => err instanceof RemoveAcError && err.statusCode === 400,
+    );
+    await assert.rejects(
+      () => removeBackgroundFromImageBase64({ apiKey: "rac_live_b64_test" }),
+      (err) => err instanceof RemoveAcError && err.statusCode === 400,
+    );
+
+    // 4. Symlinked bin invocation works for both CLI --version and CLI --mcp stdio handshake
+    const cliSym = path.join(tmpDir, "remove-ac");
+    const mcpSym = path.join(tmpDir, "remove-ac-mcp");
+    fs.symlinkSync(path.join(repoRoot, "bin/remove-ac-cli.mjs"), cliSym);
+    fs.symlinkSync(path.join(repoRoot, "bin/remove-ac-mcp.mjs"), mcpSym);
+
+    const cliSymRun = spawnSync(process.execPath, [cliSym, "--version"], { encoding: "utf8" });
+    assert.equal(cliSymRun.status, 0, cliSymRun.stderr);
+    assert.equal(cliSymRun.stdout.trim(), "1.3.3");
+
+    const mcpSymRun = spawnSync(process.execPath, [mcpSym, "--version"], { encoding: "utf8" });
+    assert.equal(mcpSymRun.status, 0, mcpSymRun.stderr);
+    assert.equal(mcpSymRun.stdout.trim(), "1.3.3");
+
+    const mcpViaCliFlag = spawnSync(
+      process.execPath,
+      [cliSym, "--mcp"],
+      {
+        input:
+          JSON.stringify({
+            jsonrpc: "2.0",
+            id: 1,
+            method: "initialize",
+            params: { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "t", version: "1" } },
+          }) +
+          "\n" +
+          JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }) +
+          "\n",
+        encoding: "utf8",
+      },
+    );
+    assert.equal(mcpViaCliFlag.status, 0, mcpViaCliFlag.stderr);
+    const rpcLines = mcpViaCliFlag.stdout
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    assert.equal(rpcLines.length, 2);
+    assert.equal(rpcLines[0].result.serverInfo.version, "1.3.3");
+    assert.ok(rpcLines[1].result.tools.some((tool) => tool.name === "remove_background_file"));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });
