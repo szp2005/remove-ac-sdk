@@ -865,7 +865,7 @@ async function removeBackgroundFromImageBase64(opts) {
   return { base64img: out.buffer.toString("base64"), ...out };
 }
 
-module.exports = {
+const cjsExports = {
   SDK_VERSION,
   USER_AGENT,
   VALID_SIZES,
@@ -883,3 +883,6 @@ module.exports = {
   removeBackgroundFromImageBase64,
   default: RemoveAcClient,
 };
+Object.defineProperty(cjsExports, "__esModule", { value: true });
+
+module.exports = cjsExports;

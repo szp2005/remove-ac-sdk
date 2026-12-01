@@ -1626,6 +1626,14 @@ test("Batch A (v1.3.3): CommonJS require('remove-ac') dual export, removeBackgro
         if (typeof removeBackgroundFromImageUrl !== "function") throw new Error("missing Url helper");
         if (typeof removeBackgroundFromImageBase64 !== "function") throw new Error("missing Base64 helper");
         if (mod.default !== RemoveAcClient) throw new Error("default export mismatch");
+        // Verify TypeScript/Babel esModuleInterop (__importDefault) resolves default to RemoveAcClient constructor
+        if (mod.__esModule !== true) throw new Error("missing __esModule interop marker");
+        if (Object.keys(mod).includes("__esModule")) throw new Error("__esModule must be non-enumerable");
+        const __importDefault = (m) => (m && m.__esModule ? m : { default: m });
+        const DefaultClient = __importDefault(mod).default;
+        if (DefaultClient !== RemoveAcClient) throw new Error("__importDefault(mod).default mismatch");
+        const inst = new DefaultClient({ apiKey: "rac_live_cjs_interop" });
+        if (!(inst instanceof RemoveAcClient)) throw new Error("DefaultClient instance mismatch");
         console.log("CJS_OK:" + SDK_VERSION);
         `,
       ],

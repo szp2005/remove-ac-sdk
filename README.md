@@ -116,11 +116,19 @@ const {
   removeBackgroundFromImageBase64,
 } = require("remove-ac");
 
-const result = await removeBackgroundFromImageFile({
-  path: "./product.jpg",
-  apiKey: process.env.REMOVE_AC_API_KEY,
-  size: "regular",
-  outputFile: "./product-nobg.png",
+async function main() {
+  const result = await removeBackgroundFromImageFile({
+    path: "./product.jpg",
+    apiKey: process.env.REMOVE_AC_API_KEY,
+    size: "regular",
+    outputFile: "./product-nobg.png",
+  });
+  console.log(`Saved ${result.width}x${result.height} (${result.creditsCharged} credit)`);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
 });
 ```
 
