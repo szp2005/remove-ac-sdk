@@ -2,6 +2,16 @@
 
 All notable changes to the `remove-ac` SDK package (Node.js SDK, CLI, MCP server, GitHub Action, Python SDK) and the standalone desktop app. Dates are UTC release dates. Entries are taken from git history and the GitHub Releases.
 
+## [1.3.3] — 2026-12-01
+
+Drop-in `remove.bg` migration & MCP Registry compatibility patch.
+
+- **Node.js CommonJS dual export (`require("remove-ac")`)**: Added `./node/index.cjs`, `./node/net-safety.cjs`, and `./node/index.d.cts` with `"exports"` `"import"` + `"require"` conditions so CommonJS projects on Node 18/20/22+ can `require("remove-ac")` directly with zero dual-package hazard (`RemoveAcError` class identity shared across CJS and ESM).
+- **Node.js `removeBackgroundFromImageBase64`**: Added the missing top-level `remove.bg` compat helper supporting raw Base64 and `data:image/...;base64,` URIs, automatic `>4 MB` ticket streaming, and optional `outputFile`.
+- **Python `RemoveBg.remove_background_from_img_file` parity**: Restored `brilam/remove-bg` default output path (`<img_file_path>_no_bg.png`) so batch loops no longer overwrite `./no-bg.png`, restored `bg_color` as positional arg #3 while keeping keyword `new_file_name=...` (and `new_file_name=""` to skip writing to disk), and inherited caller `timeout` on `/v1.0/removebg/ticket`.
+- **MCP Registry & `npx` symlink fix**: Added `remove-ac --mcp` launcher + `server.json` `packageArguments` (`--mcp`) so MCP Registry clients launch the stdio MCP server instead of CLI help; fixed `fs.realpathSync` main-module checks in `bin/remove-ac-cli.mjs` and `bin/remove-ac-mcp.mjs` so `npx` / global `.bin` symlinks always execute cleanly.
+- **Docs**: Added prominent `pip uninstall -y removebg` migration warning, CJS examples, and `>=90s` cold-start timeout guidance.
+
 ## [1.3.2] — 2026-11-24
 
 Tag `v1.3.2` (`e3a6f17`, PR #12). Published to npm, PyPI and the MCP Registry as `1.3.2`.

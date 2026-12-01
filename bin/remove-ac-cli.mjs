@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * remove.ac Official Zero-Dependency CLI v1.3.2 (Node.js >= 18)
+ * remove.ac Official Zero-Dependency CLI v1.3.3 (Node.js >= 18)
  * Compatible with POST https://remove.ac/v1.0/removebg, POST /v1.0/removebg/ticket, & GET /v1.0/account
  *
  * Usage:
@@ -23,7 +23,7 @@ import {
   validateRemoteImageUrl,
 } from "../node/net-safety.mjs";
 
-export const CLI_VERSION = "1.3.2";
+export const CLI_VERSION = "1.3.3";
 export const USER_AGENT = `remove-ac-cli/${CLI_VERSION}`;
 export const VALID_SIZES = Object.freeze([
   "auto",
@@ -306,6 +306,7 @@ Options:
   --idempotency-key <key>  Explicit Idempotency-Key (defaults to unique per-invocation key)
   --endpoint <url>         API origin (default: ${DEFAULT_BASE_URL})
   --account                Inspect remaining credit balance and rate limit
+  --mcp                    Start the remove.ac stdio MCP server (used by MCP Registry)
   --version, -v            Print CLI version (${CLI_VERSION}) and exit
   --help, -h               Show this help message
 `);
@@ -1047,6 +1048,11 @@ export async function runBatchPool(items, concurrency, workerFn) {
 }
 
 export async function runCli(argv = process.argv.slice(2)) {
+  if (Array.isArray(argv) && argv[0] === "--mcp") {
+    const { runMcpCli } = await import("./remove-ac-mcp.mjs");
+    runMcpCli(argv.slice(1));
+    return;
+  }
   const opts = parseArgs(argv);
   if (opts.version) {
     console.log(CLI_VERSION);
@@ -1168,10 +1174,17 @@ export async function runCli(argv = process.argv.slice(2)) {
   if (failed > 0) process.exit(1);
 }
 
-const isDirectEntry =
-  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+function isDirectEntryModule(metaUrl) {
+  if (!process.argv[1]) return false;
+  const selfPath = fileURLToPath(metaUrl);
+  try {
+    return fs.realpathSync(process.argv[1]) === fs.realpathSync(selfPath);
+  } catch {
+    return path.resolve(process.argv[1]) === path.resolve(selfPath);
+  }
+}
 
-if (isDirectEntry) {
+if (isDirectEntryModule(import.meta.url)) {
   runCli().catch((err) => {
     console.error(err instanceof Error ? err.message : String(err));
     process.exit(1);

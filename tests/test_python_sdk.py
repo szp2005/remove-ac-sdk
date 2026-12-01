@@ -1,5 +1,7 @@
 import base64
 import json
+import os
+import tempfile
 import unittest
 from unittest import mock
 
@@ -281,9 +283,9 @@ class PythonSdkTest(unittest.TestCase):
         import http.server
         import threading
 
-        self.assertEqual(__version__, "1.3.2")
-        self.assertEqual(SDK_VERSION, "1.3.2")
-        self.assertEqual(USER_AGENT, "remove-ac-python-sdk/1.3.2")
+        self.assertEqual(__version__, "1.3.3")
+        self.assertEqual(SDK_VERSION, "1.3.3")
+        self.assertEqual(USER_AGENT, "remove-ac-python-sdk/1.3.3")
         self.assertIn("25mp", VALID_SIZES)
         self.assertIn("50mp", VALID_SIZES)
         self.assertIn("maximum", VALID_SIZES)
@@ -313,7 +315,7 @@ class PythonSdkTest(unittest.TestCase):
             )
             acct = real_client.get_account(timeout=5)
             self.assertEqual(acct["data"]["attributes"]["credits"]["total"], 5)
-            self.assertEqual(captured_uas, ["remove-ac-python-sdk/1.3.2"])
+            self.assertEqual(captured_uas, ["remove-ac-python-sdk/1.3.3"])
         finally:
             ua_srv.shutdown()
             ua_srv.server_close()
@@ -340,7 +342,7 @@ class PythonSdkTest(unittest.TestCase):
         released_bodies = []
 
         def hold_release_transport(method, url, headers, body, timeout):
-            self.assertEqual(headers.get("User-Agent"), "remove-ac-python-sdk/1.3.2")
+            self.assertEqual(headers.get("User-Agent"), "remove-ac-python-sdk/1.3.3")
             if url.endswith("/v1.0/removebg/ticket"):
                 return (
                     200,
@@ -1109,6 +1111,85 @@ class PythonSdkTest(unittest.TestCase):
         self.assertEqual(over_ctx.exception.status_code, 413)
         self.assertIn("29.5 MB", str(over_ctx.exception))
         self.assertEqual(len(over_hits), 0)
+
+    def test_v133_removebg_shim_default_output_and_positional_bg_color(self):
+        captured = []
+
+        def fake_transport(method, url, headers, body, timeout):
+            captured.append((url, body, timeout))
+            idx = len(captured)
+            return 200, {"content-type": "image/png"}, f"OUT_{idx}".encode("ascii")
+
+        with tempfile.TemporaryDirectory() as td:
+            img_a = os.path.join(td, "alpha.jpg")
+            img_b = os.path.join(td, "beta.jpg")
+            with open(img_a, "wb") as fh:
+                fh.write(b"\xff\xd8\xff\xe0stub_a")
+            with open(img_b, "wb") as fh:
+                fh.write(b"\xff\xd8\xff\xe0stub_b")
+
+            rmbg = RemoveBg("rac_live_py_v133", transport=fake_transport)
+
+            # 1. Default output matches brilam/remove-bg (<orig>_no_bg.png) — batch loop never overwrites ./no-bg.png
+            out_a = rmbg.remove_background_from_img_file(img_a)
+            out_b = rmbg.remove_background_from_img_file(img_b)
+            self.assertEqual(out_a, b"OUT_1")
+            self.assertEqual(out_b, b"OUT_2")
+            self.assertTrue(os.path.exists(f"{img_a}_no_bg.png"))
+            self.assertTrue(os.path.exists(f"{img_b}_no_bg.png"))
+            with open(f"{img_a}_no_bg.png", "rb") as fh:
+                self.assertEqual(fh.read(), b"OUT_1")
+            with open(f"{img_b}_no_bg.png", "rb") as fh:
+                self.assertEqual(fh.read(), b"OUT_2")
+
+            # 2. Positional arg #3 is bg_color (matching brilam/remove-bg), NOT filename!
+            out_bg = rmbg.remove_background_from_img_file(img_a, "regular", "FFFFFF")
+            self.assertEqual(out_bg, b"OUT_3")
+            self.assertFalse(os.path.exists("FFFFFF"))
+            self.assertIn(b'name="bg_color"\r\n\r\nFFFFFF', captured[2][1])
+
+            # 3. Keyword new_file_name overrides destination; new_file_name="" skips disk write
+            custom_out = os.path.join(td, "custom-cutout.png")
+            rmbg.remove_background_from_img_file(img_b, size="full", new_file_name=custom_out)
+            with open(custom_out, "rb") as fh:
+                self.assertEqual(fh.read(), b"OUT_4")
+
+            before_files = set(os.listdir(td))
+            out_mem = rmbg.remove_background_from_img_file(img_b, new_file_name="")
+            self.assertEqual(out_mem, b"OUT_5")
+            self.assertEqual(set(os.listdir(td)), before_files)
+
+            # 4. _via_ticket inherits caller timeout instead of hardcoding 30s
+            ticket_timeouts = []
+
+            def ticket_timeout_transport(method, url, headers, body, timeout):
+                ticket_timeouts.append((url, timeout))
+                if url.endswith("/v1.0/removebg/ticket"):
+                    return (
+                        200,
+                        {"content-type": "application/json"},
+                        json.dumps(
+                            {
+                                "data": {
+                                    "ticket": "tkt_timeout",
+                                    "directEndpoint": "https://api.remove.ac/v1.0/direct-cutout",
+                                }
+                            }
+                        ).encode("utf-8"),
+                    )
+                return 200, {"content-type": "image/png"}, b"DIRECT_OK"
+
+            t_client = RemoveAcClient(
+                api_key="rac_live_py_v133",
+                transport=ticket_timeout_transport,
+                resolver=lambda _h: ["93.184.216.34"],
+            )
+            self.assertEqual(
+                t_client.remove_background(b"\x89PNG\r\n\x1a\nstub", direct=True, timeout=120),
+                b"DIRECT_OK",
+            )
+            self.assertEqual(ticket_timeouts[0][1], 120)
+            self.assertEqual(ticket_timeouts[1][1], 120)
 
 
 if __name__ == "__main__":
