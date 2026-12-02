@@ -12,6 +12,9 @@ Zero-dependency official developer SDKs, hot-folder CLI, GitHub Action, and Mode
 - **n8n Community Node:** [`n8n-nodes-remove-ac`](https://www.npmjs.com/package/n8n-nodes-remove-ac)
 - **Open Inference & Pricing Dataset (`CC BY 4.0`):** https://remove.ac/benchmarks
 
+> **Hitting `HTTP 403` (`"code": "auth_failed"`, `"API Key invalid"`) on `api.remove.bg/v1.0/removebg` since Dec 1, 2026?**
+> Standalone self-serve `remove.bg` API keys stopped working on Dec 1 (`GET /api` now 301-redirects to Leonardo.Ai). Swap the base URL to `https://remove.ac/v1.0/removebg` with a `remove.ac` `X-Api-Key` (`10` free full-res welcome credits, single-call edge streaming up to `25 MB / 50 MP`) and set client HTTP timeouts to **`>= 90 s`** for scale-to-zero cold starts. See the [1-Line Migration Guide](https://remove.ac/guides/remove-bg-api-migration) and the [Python `pip uninstall -y removebg` warning](#4-python-sdk-python-38-zero-external-dependencies) below.
+
 ---
 
 ## Key Capabilities
