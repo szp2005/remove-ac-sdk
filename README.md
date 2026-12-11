@@ -2,31 +2,32 @@
 
 [![szp2005/remove-ac-sdk MCP server](https://glama.ai/mcp/servers/szp2005/remove-ac-sdk/badges/score.svg)](https://glama.ai/mcp/servers/szp2005/remove-ac-sdk)
 
-Zero-dependency official developer SDKs, hot-folder CLI, GitHub Action, and Model Context Protocol (`MCP`) server for **[remove.ac](https://remove.ac)** — the dual-mode background removal platform pairing a free on-device WebAssembly studio with a `remove.bg`-compatible Cloud GPU REST API (`POST https://remove.ac/v1.0/removebg`).
+Official zero-dependency Node.js/Python SDKs, hot-folder CLI, GitHub Action, and Model Context Protocol (`MCP`) server for **[remove.ac](https://remove.ac)** — an independent dual-engine AI background removal platform pairing a free on-device WebAssembly browser studio (`0` image uploads) with our own stateless `50 MP / 25 MB` Cloud GPU backend (`POST https://remove.ac/v1.0/removebg`).
 
-- **Live Web Workbench (Free On-Device WASM + Batch 50 ZIP):** https://remove.ac
-- **1-Line `remove.bg` API Migration Guide (Dec 1, 2026 Shutdown):** https://remove.ac/guides/remove-bg-api-migration
+- **Live Web Studio (Free On-Device WebAssembly + Batch 50 ZIP):** https://remove.ac
 - **Interactive API Sandbox & Docs:** https://remove.ac/api-info
+- **Official MCP Registry ID:** `io.github.szp2005/remove-ac` (`npx -y remove-ac --mcp`)
 - **Figma, Photoshop UXP, GIMP, Sketch & Make/n8n Integrations:** https://remove.ac/plugins
-- **Official MCP Registry ID:** `io.github.szp2005/remove-ac`
 - **n8n Community Node:** [`n8n-nodes-remove-ac`](https://www.npmjs.com/package/n8n-nodes-remove-ac)
 - **Open Inference & Pricing Dataset (`CC BY 4.0`):** https://remove.ac/benchmarks
-
-> **Hitting `HTTP 403` (`"code": "auth_failed"`, `"API Key invalid"`) on `api.remove.bg/v1.0/removebg` since Dec 1, 2026?**
-> Standalone self-serve `remove.bg` API keys stopped working on Dec 1 (`GET /api` now 301-redirects to Leonardo.Ai). Swap the base URL to `https://remove.ac/v1.0/removebg` with a `remove.ac` `X-Api-Key` (`10` free full-res welcome credits, single-call edge streaming up to `25 MB / 50 MP`) and set client HTTP timeouts to **`>= 90 s`** for scale-to-zero cold starts. See the [1-Line Migration Guide](https://remove.ac/guides/remove-bg-api-migration) and the [Python `pip uninstall -y removebg` warning](#4-python-sdk-python-38-zero-external-dependencies) below.
+- **Migration Guide (`remove.bg` Dec 1, 2026 Shutdown):** https://remove.ac/guides/remove-bg-api-migration
 
 ---
 
 ## Key Capabilities
 
-- **1:1 `remove.bg` v1.0 Field Compatibility:** Swap `https://api.remove.bg/v1.0/removebg` to `https://remove.ac/v1.0/removebg` using standard `X-Api-Key: rac_live_...` headers and form fields (`image_file`, `image_file_b64`, `image_url`, `size`, `format`, `channels`, `type`, `roi`, `crop`, `crop_margin`, `scale`, `position`, `bg_color`, `bg_image_file`, `bg_image_file_b64`, `bg_image_url`, `add_shadow`, `shadow_type`, `shadow_opacity`, `semitransparency`), plus `POST /v1.0/improve` (`submitImprove` / `submit_improve`) for hard-case feedback submissions.
-- **Up to 25 MB / 50 MP Zero-Disk Direct GPU Streaming:** Single-call `POST https://remove.ac/v1.0/removebg` uploads up to 25 MB / 50 MP (`size=25mp`, `size=50mp`, `size=full`, `size=auto`) — including custom local background images (`bgImageFile` / `bg_image_file`) — stream transparently at the edge via 180-second single-use HMAC tickets (`POST /v1.0/removebg/ticket`) directly to ephemeral GPU RAM without disk or database blob persistence.
+- **Dual-Engine Architecture (Free On-Device WebAssembly + 50 MP Cloud GPU):** Run unlimited `$0` cutouts locally in the browser (`0` source image bytes uploaded, up to `50 MP` desktop input / `25 MP` export, `50`-image batch ZIP) or call our stateless Cloud GPU REST API (`POST https://remove.ac/v1.0/removebg`) for up to `50 MP / 25 MB` high-resolution cutouts, hair/fur/semi-transparent matting, custom shadows, and background compositing (`POST /v1.0/improve` for edge-case feedback).
+- **Up to 25 MB / 50 MP Zero-Disk Direct GPU Streaming:** Single-call `POST https://remove.ac/v1.0/removebg` uploads up to `25 MB / 50 MP` (`size=25mp`, `size=50mp`, `size=full`, `size=auto`) — including custom local background images (`bgImageFile` / `bg_image_file`) — stream transparently at the edge via 180-second single-use HMAC tickets (`POST /v1.0/removebg/ticket`) directly to ephemeral GPU RAM without disk or database blob persistence.
 - **Atomic Credit Holds (`Idempotency-Key`):** Upstream timeouts or errors automatically release held credits with zero charge. Every verified account starts with **10 full-resolution welcome credits (valid 30 days)**; pay-as-you-go credit packs never expire.
 - **Zero External Runtime Dependencies:** The Node.js 18+ SDK, CLI, GitHub Action, MCP stdio server, and Python 3.8+ SDK run purely on standard library primitives (`fetch`/`crypto` in Node, `urllib` in Python).
-- **Warm Cloud GPU Latency & Cold-Start Timeout Guidance:** Warm Cloud GPU cutouts complete in ~1–4 s end-to-end (`0.88–1.04 s` GPU / `1.58 s` E2E at 2.2 MP and `1.49–2.01 s` GPU / `2.26 s` E2E at 4K on AIM-500). Because scale-to-zero Cloud GPU instances can take **30–55 s** on a cold start after an idle window, set client HTTP timeouts to **`>= 90 s`** when migrating scripts from `remove.bg` (the Python SDK defaults to `90 s`; Node 18+ `fetch` defaults to `300 s`).
+- **Warm Cloud GPU Latency & Cold-Start Timeout Guidance:** Warm Cloud GPU cutouts complete in ~1–4 s end-to-end (`0.88–1.04 s` GPU / `1.58 s` E2E at 2.2 MP and `1.49–2.01 s` GPU / `2.26 s` E2E at 4K on AIM-500). Because scale-to-zero Cloud GPU instances can take **30–55 s** on a cold start after an idle window, set client HTTP timeouts to **`>= 90 s`** (the Python SDK defaults to `90 s`; Node 18+ `fetch` defaults to `300 s`).
 - **Free Interactive Cloud GPU Previews (`~612px`, `0` Credits):** In the web studio ([remove.ac/upload](https://remove.ac/upload)), inspect `~612px` (`~0.25 MP`) Cloud GPU cutouts for `0` credits (`5/day` on free accounts, `30/day` with paid credits; images already within preview dimensions deliver full original resolution free) before spending `1` credit to unlock full-resolution Max HD (up to `50 MP / 25 MB`, keeping background/shadow/crop edits).
-- **Dec 1 Migration Grant (`30%-50%` Off Through Dec 31, 2026) & `14`-Day Self-Serve Refund:** Self-serve checkout auto-applies `30%` off Starter (`10-75` PAYG, `40` mo/yr), `40%` off Growth (`200-500`), and `50%` off High-Volume (`1,200-5,000` PAYG/mo + `1,200` yr) on first `3` monthly cycles, first annual year up to `1,200`, or non-expiring PAYG packs (up to `3` orders/account, max `1` on `2,800`/`5,000`; Enterprise `2,800`/`5,000` annual concierge-verified via `support@remove.ac`). Initial (non-renewal) orders include a `14`-day self-serve refund (`100%` if `0` credits used; otherwise 1-click proportional refund of remaining unused credits, `$0` fee, `$0.50` min payout, up to `2` self-serve refunds/account; further requests via `support@remove.ac`).
+- **Migration Grant (`30%-50%` Off Through Dec 31, 2026) & `14`-Day Self-Serve Refund:** Self-serve checkout auto-applies `30%` off Starter (`10-75` PAYG, `40` mo/yr), `40%` off Growth (`200-500`), and `50%` off High-Volume (`1,200-5,000` PAYG/mo + `1,200` yr) on first `3` monthly cycles, first annual year up to `1,200`, or non-expiring PAYG packs (up to `3` orders/account, max `1` on `2,800`/`5,000`; Enterprise `2,800`/`5,000` annual concierge-verified via `support@remove.ac`). Initial (non-renewal) orders include a `14`-day self-serve refund (`100%` if `0` credits used; otherwise 1-click proportional refund of remaining unused credits, `$0` fee, `$0.50` min payout, up to `2` self-serve refunds/account; further requests via `support@remove.ac`).
 - **Bug & Workflow Idea Credit Rewards:** Report bugs, cutout edge cases, or workflow ideas on the [remove.ac](https://remove.ac) homepage (up to `3` submissions per 24h) to earn `5-20` non-expiring Cloud GPU credits automatically once verified and accepted.
+
+### Secondary Migration Note: 1-Line Compatibility for `remove.bg` `/v1.0/removebg`
+
+For teams migrating existing pipelines after `remove.bg` shut down its standalone website and self-serve `/v1.0/removebg` API on December 1, 2026 (returning `HTTP 403` `code: "auth_failed"`), `POST https://remove.ac/v1.0/removebg` preserves 1-line base-URL compatibility with standard `X-Api-Key: rac_live_...` headers and `/v1.0/removebg` form fields (`image_file`, `image_file_b64`, `image_url`, `size`, `format`, `channels`, `type`, `roi`, `crop`, `crop_margin`, `scale`, `position`, `bg_color`, `bg_image_file`, `bg_image_file_b64`, `bg_image_url`, `add_shadow`, `shadow_type`, `shadow_opacity`, `semitransparency`). See the [1-Line Migration Guide](https://remove.ac/guides/remove-bg-api-migration) and the [Python `pip uninstall -y removebg` warning](#4-python-sdk-python-38-zero-external-dependencies) below.
 
 ---
 
@@ -36,7 +37,7 @@ The default output `size` is **not the same on every surface**. If you leave `si
 
 | Surface | Default `size` when omitted | Output cap | Credits per successful image |
 |---|---|---|---|
-| REST `POST /v1.0/removebg` (curl or any HTTP client, `remove.bg`-compatible) | `preview` | ~0.25 MP | `0.25` |
+| REST `POST /v1.0/removebg` (curl or any HTTP client) | `preview` | ~0.25 MP | `0.25` |
 | Node.js SDK `RemoveAcClient.removeBackground()` | `auto` | up to 50 MP | `1` |
 | CLI `remove-ac` (`--size`) | `auto` | up to 50 MP | `1` |
 | Python SDK `RemoveAcClient.remove_background()` | `auto` | up to 50 MP | `1` |
@@ -63,7 +64,7 @@ The client-side 29.5 MiB check always trips before the 32 MiB edge cap. Client e
 
 ---
 
-## 1. Quick `curl` Migration
+## 1. Quick `curl` Example
 
 ```bash
 curl -X POST https://remove.ac/v1.0/removebg \
