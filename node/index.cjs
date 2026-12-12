@@ -11,7 +11,7 @@ const {
   validateRemoteImageUrl,
 } = require("./net-safety.cjs");
 
-const SDK_VERSION = "1.3.3";
+const SDK_VERSION = "1.3.4";
 const USER_AGENT = `remove-ac-node-sdk/${SDK_VERSION}`;
 
 const VALID_SIZES = Object.freeze([

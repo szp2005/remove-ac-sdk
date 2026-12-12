@@ -340,10 +340,10 @@ test("MF-1 & MF-2: Node SDK and CLI block 3xx redirects without leaking X-Api-Ke
 });
 
 test("v1.3.0 MF-01, MF-05 & MF-06: User-Agent, enum guards, 25mp/50mp preflight, CLI --flag=value/--concurrency/--version, and ticket hold release", async () => {
-  assert.equal(SDK_VERSION, "1.3.3");
-  assert.equal(USER_AGENT, "remove-ac-node-sdk/1.3.3");
-  assert.equal(CLI_VERSION, "1.3.3");
-  assert.equal(CLI_USER_AGENT, "remove-ac-cli/1.3.3");
+  assert.equal(SDK_VERSION, "1.3.4");
+  assert.equal(USER_AGENT, "remove-ac-node-sdk/1.3.4");
+  assert.equal(CLI_VERSION, "1.3.4");
+  assert.equal(CLI_USER_AGENT, "remove-ac-cli/1.3.4");
   assert.ok(
     VALID_SIZES.includes("25mp") &&
       VALID_SIZES.includes("50mp") &&
@@ -354,7 +354,7 @@ test("v1.3.0 MF-01, MF-05 & MF-06: User-Agent, enum guards, 25mp/50mp preflight,
   // CLI --version / -v
   const verRun = spawnSync(process.execPath, [cliBinPath, "--version"], { encoding: "utf8" });
   assert.equal(verRun.status, 0);
-  assert.equal(verRun.stdout.trim(), "1.3.3");
+  assert.equal(verRun.stdout.trim(), "1.3.4");
 
   // Exact README Section 3 invocations parse cleanly
   const readmeBatch = parseCliArgs([
@@ -454,8 +454,8 @@ test("v1.3.0 MF-01, MF-05 & MF-06: User-Agent, enum guards, 25mp/50mp preflight,
       fetchImpl: mockHandler(cliTrace),
     });
 
-    for (const item of sdkTrace) assert.equal(item.ua, "remove-ac-node-sdk/1.3.3");
-    for (const item of cliTrace) assert.equal(item.ua, "remove-ac-cli/1.3.3");
+    for (const item of sdkTrace) assert.equal(item.ua, "remove-ac-node-sdk/1.3.4");
+    for (const item of cliTrace) assert.equal(item.ua, "remove-ac-cli/1.3.4");
     return { sdkUrls: sdkTrace.map((x) => x.url), cliUrls: cliTrace.map((x) => x.url) };
   };
 
@@ -689,7 +689,7 @@ test("v1.3.0 bgImageFile, bgImageFileB64, combined >4 MB ticket routing, mutual 
     assert.equal(imp1.status, "received");
     assert.equal(improveCalls[0].url, "https://remove.ac/v1.0/improve");
     assert.equal(improveCalls[0].headers["X-Api-Key"], "rac_live_improve");
-    assert.equal(improveCalls[0].headers["User-Agent"], "remove-ac-node-sdk/1.3.3");
+    assert.equal(improveCalls[0].headers["User-Agent"], "remove-ac-node-sdk/1.3.4");
     assert.equal(improveCalls[0].body.get("tag"), "hair-edge");
     assert.equal(improveCalls[0].body.get("description"), "Fine flyaway strands against studio backdrop");
     assert.equal(improveCalls[0].body.get("image_file").name, "backdrop.png");
@@ -1538,7 +1538,7 @@ test("ENG-02 (v1.3.2): size='maximum', exact 29.5 MiB combined multipart headroo
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   assert.equal(fs.existsSync(path.join(repoRoot, "smithery.yaml")), false);
   const pkgJson = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
-  assert.equal(pkgJson.version, "1.3.3");
+  assert.equal(pkgJson.version, "1.3.4");
   assert.equal(pkgJson.files.includes("smithery.yaml"), false);
   assert.equal(pkgJson.dependencies, undefined);
 
@@ -1620,7 +1620,7 @@ test("Batch A (v1.3.3): CommonJS require('remove-ac') dual export, removeBackgro
           removeBackgroundFromImageUrl,
           removeBackgroundFromImageBase64,
         } = mod;
-        if (SDK_VERSION !== "1.3.3") throw new Error("bad version " + SDK_VERSION);
+        if (SDK_VERSION !== "1.3.4") throw new Error("bad version " + SDK_VERSION);
         if (typeof RemoveAcClient !== "function") throw new Error("missing RemoveAcClient");
         if (typeof removeBackgroundFromImageFile !== "function") throw new Error("missing File helper");
         if (typeof removeBackgroundFromImageUrl !== "function") throw new Error("missing Url helper");
@@ -1640,7 +1640,7 @@ test("Batch A (v1.3.3): CommonJS require('remove-ac') dual export, removeBackgro
       { cwd: tmpDir, encoding: "utf8" },
     );
     assert.equal(cjsProbe.status, 0, cjsProbe.stderr);
-    assert.equal(cjsProbe.stdout.trim(), "CJS_OK:1.3.3");
+    assert.equal(cjsProbe.stdout.trim(), "CJS_OK:1.3.4");
 
     // 2. Shared class identity between CJS require() and ESM import() (no dual-package hazard)
     const { createRequire } = await import("node:module");
@@ -1695,11 +1695,11 @@ test("Batch A (v1.3.3): CommonJS require('remove-ac') dual export, removeBackgro
 
     const cliSymRun = spawnSync(process.execPath, [cliSym, "--version"], { encoding: "utf8" });
     assert.equal(cliSymRun.status, 0, cliSymRun.stderr);
-    assert.equal(cliSymRun.stdout.trim(), "1.3.3");
+    assert.equal(cliSymRun.stdout.trim(), "1.3.4");
 
     const mcpSymRun = spawnSync(process.execPath, [mcpSym, "--version"], { encoding: "utf8" });
     assert.equal(mcpSymRun.status, 0, mcpSymRun.stderr);
-    assert.equal(mcpSymRun.stdout.trim(), "1.3.3");
+    assert.equal(mcpSymRun.stdout.trim(), "1.3.4");
 
     const mcpViaCliFlag = spawnSync(
       process.execPath,
@@ -1724,7 +1724,7 @@ test("Batch A (v1.3.3): CommonJS require('remove-ac') dual export, removeBackgro
       .split("\n")
       .map((line) => JSON.parse(line));
     assert.equal(rpcLines.length, 2);
-    assert.equal(rpcLines[0].result.serverInfo.version, "1.3.3");
+    assert.equal(rpcLines[0].result.serverInfo.version, "1.3.4");
     assert.ok(rpcLines[1].result.tools.some((tool) => tool.name === "remove_background_file"));
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });

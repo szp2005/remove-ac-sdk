@@ -2,6 +2,13 @@
 
 All notable changes to the `remove-ac` SDK package (Node.js SDK, CLI, MCP server, GitHub Action, Python SDK) and the standalone desktop app. Dates are UTC release dates. Entries are taken from git history and the GitHub Releases.
 
+## [1.3.4] — 2026-12-12
+
+GitHub Marketplace & documentation alignment release.
+
+- **GitHub Action metadata (`action.yml`)**: Updated `action.yml` line 3 `description` to a concise (`<= 125` chars), CI/CD-native GitHub Marketplace summary (`AI background removal in GitHub Actions for images, folders, or URLs via remove.ac Cloud GPU (up to 50 MP / 25 MB).`).
+- **Docs (`README.md`)**: Positioned remove.ac as an independent dual-engine platform while keeping the `remove.bg` migration note secondary, and bumped package/manifest/client version metadata across Node.js, Python, CLI, MCP, and GitHub Action to `1.3.4`.
+
 ## [1.3.3] — 2026-12-01
 
 Drop-in `remove.bg` migration & MCP Registry compatibility patch.

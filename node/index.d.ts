@@ -30,7 +30,7 @@ export type RemoveBgShadowType =
   | "reflection"
   | "none";
 
-export declare const SDK_VERSION: "1.3.3";
+export declare const SDK_VERSION: "1.3.4";
 export declare const USER_AGENT: string;
 export declare const MAX_COMBINED_UPLOAD_BYTES: number;
 export declare const VALID_SIZES: readonly RemoveBgSize[];

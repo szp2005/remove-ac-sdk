@@ -1,6 +1,6 @@
 name: "remove.ac Background Remover"
 author: "remove.ac"
-description: "Drop-in /v1.0/removebg Cloud GPU background removal for local files, folders, or URLs (up to 25 MB / 50 MP zero-disk streaming)."
+description: "AI background removal in GitHub Actions for images, folders, or URLs via remove.ac Cloud GPU (up to 50 MP / 25 MB)."
 branding:
   icon: "scissors"
   color: "purple"

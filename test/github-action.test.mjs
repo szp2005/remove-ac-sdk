@@ -359,7 +359,7 @@ test("MF-3 & MF-4: GitHub Action protects GITHUB_STATE, uncreated runner files u
 });
 
 test("v1.3.0 GitHub Action supports bg-image-file and bg-image-url and blocks traversal/SSRF/conflicts", async (t) => {
-  assert.equal(ACTION_VERSION, "1.3.3");
+  assert.equal(ACTION_VERSION, "1.3.4");
   const ws = createTempWorkspace(t);
   const fgFile = path.join(ws, "subject.png");
   const bgFile = path.join(ws, "backdrop.png");
@@ -705,4 +705,27 @@ test("ENG-02 (v1.3.2): GitHub Action supports size='maximum', format='jpeg'/'aut
       }),
   });
   assert.equal(rAuto.output_path, path.join(ws, "sku-nobg.jpg"));
+});
+
+test("v1.3.4 action.yml description is Marketplace-ready (<=125 chars, CI/CD-native, zero banned terms)", () => {
+  const actionYmlPath = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../action.yml");
+  const lines = fs.readFileSync(actionYmlPath, "utf8").split(/\r?\n/);
+  const descLine = lines[2] || "";
+  const match = descLine.match(/^description:\s*"([^"]+)"\s*$/);
+  assert.ok(match, `Expected line 3 of action.yml to be a double-quoted description, got: ${descLine}`);
+  const desc = match[1];
+  assert.ok(desc.length > 0 && desc.length <= 125, `action.yml description length ${desc.length} must be 1..125`);
+  assert.ok(!/drop-in/i.test(desc), "action.yml description must not use drop-in wrapper phrasing");
+  assert.ok(!desc.includes("/v1.0/removebg"), "action.yml description must not expose /v1.0/removebg endpoint path");
+  assert.match(desc, /GitHub Actions/i);
+  const banned = Buffer.from(
+    "QmlSZWZOZXR8VmlUTWF0dGV8SW5TUHlSZU5ldHxSZW1vdmVBQy1IUnxHdWlkZWRNYXR0aW5nSGVhZHxzenB3cXF8bW9kYWwucnVufHJ1bi5hcHB8dXAgdG8gNXh8NS0=",
+    "base64",
+  )
+    .toString("utf8")
+    .split("|")
+    .filter(Boolean);
+  for (const term of banned) {
+    assert.ok(!desc.toLowerCase().includes(term.toLowerCase()), `action.yml description must not contain ${term}`);
+  }
 });

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Zero-dependency GitHub Action entrypoint v1.3.3 (node20) for remove.ac (/v1.0/removebg).
+ * Zero-dependency GitHub Action entrypoint v1.3.4 (node20) for remove.ac (/v1.0/removebg).
  * Supports single local image files, batch folders, and SSRF-validated public image URLs.
  */
 
@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { RemoveAcClient } from "../node/index.mjs";
 import { validateRemoteImageUrl } from "../node/net-safety.mjs";
 
-export const ACTION_VERSION = "1.3.3";
+export const ACTION_VERSION = "1.3.4";
 const MAX_ACTION_FG_BYTES = 25 * 1024 * 1024;
 const MAX_ACTION_BG_BYTES = 25 * 1024 * 1024;
 export const MAX_ACTION_COMBINED_BYTES = 30 * 1024 * 1024 - 512 * 1024; // 29.5 MB (30,932,992 bytes)
