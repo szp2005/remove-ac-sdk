@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * remove.ac Official Zero-Dependency CLI v1.3.3 (Node.js >= 18)
+ * remove.ac Official Zero-Dependency CLI v1.3.4 (Node.js >= 18)
  * Compatible with POST https://remove.ac/v1.0/removebg, POST /v1.0/removebg/ticket, & GET /v1.0/account
  *
  * Usage:
@@ -23,7 +23,7 @@ import {
   validateRemoteImageUrl,
 } from "../node/net-safety.mjs";
 
-export const CLI_VERSION = "1.3.3";
+export const CLI_VERSION = "1.3.4";
 export const USER_AGENT = `remove-ac-cli/${CLI_VERSION}`;
 export const VALID_SIZES = Object.freeze([
   "auto",

@@ -37,8 +37,8 @@ const tempRoot = fs.existsSync("/Volumes/Expansion/dev-tools/build-temp")
   ? "/Volumes/Expansion/dev-tools/build-temp"
   : os.tmpdir();
 
-test("MCP initialize, ping, and tools/list follow JSON-RPC 2.0 contract at v1.3.3", async () => {
-  assert.equal(SERVER_VERSION, "1.3.3");
+test("MCP initialize, ping, and tools/list follow JSON-RPC 2.0 contract at v1.3.4", async () => {
+  assert.equal(SERVER_VERSION, "1.3.4");
   const initRes = await handleMcpRequest({
     jsonrpc: "2.0",
     id: 1,
@@ -48,7 +48,7 @@ test("MCP initialize, ping, and tools/list follow JSON-RPC 2.0 contract at v1.3.
   assert.equal(initRes.id, 1);
   assert.equal(initRes.result.protocolVersion, "2024-11-05");
   assert.equal(initRes.result.serverInfo.name, SERVER_NAME);
-  assert.equal(initRes.result.serverInfo.version, "1.3.3");
+  assert.equal(initRes.result.serverInfo.version, "1.3.4");
 
   const notifRes = await handleMcpRequest({
     jsonrpc: "2.0",
@@ -319,7 +319,7 @@ test("MCP stdio child process handles newline-delimited JSON-RPC end-to-end", as
   assert.equal(lines.length, 2);
   assert.equal(lines[0].id, 10);
   assert.equal(lines[0].result.serverInfo.name, "remove-ac-mcp");
-  assert.equal(lines[0].result.serverInfo.version, "1.3.3");
+  assert.equal(lines[0].result.serverInfo.version, "1.3.4");
   assert.equal(lines[1].id, 11);
   assert.equal(lines[1].result.tools.length, 3);
   const fileTool = lines[1].result.tools.find((t) => t.name === "remove_background_file");
@@ -789,8 +789,8 @@ test("ENG-02 (v1.3.2): MCP supports size='maximum', format='auto'/'jpeg' default
 
 test("Batch A (v1.3.3): server.json specifies --mcp positional packageArgument so registry clients launch MCP stdio", () => {
   const srv = JSON.parse(fs.readFileSync(new URL("../server.json", import.meta.url), "utf8"));
-  assert.equal(srv.version, "1.3.3");
-  assert.equal(srv.packages[0].version, "1.3.3");
+  assert.equal(srv.version, "1.3.4");
+  assert.equal(srv.packages[0].version, "1.3.4");
   assert.equal(srv.packages[0].identifier, "remove-ac");
   assert.equal(srv.packages[0].runtimeHint, "npx");
   assert.ok(Array.isArray(srv.packages[0].packageArguments));

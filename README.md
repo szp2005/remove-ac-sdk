@@ -1,4 +1,4 @@
-# remove.ac Official SDKs, CLI, GitHub Action & MCP Server (`v1.3.3`)
+# remove.ac Official SDKs, CLI, GitHub Action & MCP Server (`v1.3.4`)
 
 [![szp2005/remove-ac-sdk MCP server](https://glama.ai/mcp/servers/szp2005/remove-ac-sdk/badges/score.svg)](https://glama.ai/mcp/servers/szp2005/remove-ac-sdk)
 
