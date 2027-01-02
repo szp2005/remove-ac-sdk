@@ -1,6 +1,6 @@
 # Installing remove-ac MCP Server (for AI Agents)
 
-Follow these steps in order to install and verify the official `remove.ac` Model Context Protocol (MCP) stdio server (`remove-ac@1.3.4`, Official MCP Registry ID `io.github.szp2005/remove-ac`) in Cline, Claude Desktop, Cursor, VS Code, or Windsurf.
+Follow these steps in order to install and verify the official `remove.ac` Model Context Protocol (MCP) stdio server (`remove-ac@1.3.4`, Official MCP Registry ID `io.github.szp2005/remove-ac`, bidirectionally verified by the domain-verified [`@remove-ac`](https://github.com/remove-ac) GitHub organization at [`remove-ac/remove-ac/docs/VERIFICATION.md`](https://github.com/remove-ac/remove-ac/blob/main/docs/VERIFICATION.md)) in Cline, Claude Desktop, Cursor, VS Code, or Windsurf.
 
 ## 1. Check Node.js Prerequisite
 
